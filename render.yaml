@@ -4,7 +4,9 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    # --preload imports the app once in the master before forking, so the
+    # workers don't race to create tables on a first deploy against an empty DB.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --preload
     envVars:
       - key: SECRET_KEY
         generateValue: true      # Render generates a strong random value once

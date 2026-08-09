@@ -9,7 +9,11 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import json
 import os
 import secrets
+import time
 from datetime import datetime
+
+from sqlalchemy import inspect
+from sqlalchemy.exc import IntegrityError, OperationalError, ProgrammingError
 
 app = Flask(__name__)
 
@@ -217,11 +221,36 @@ def logout():
     return redirect(url_for('login'))
 
 
-# Create tables on startup. This sits at import time, not inside the
-# __main__ guard, because gunicorn imports this module without ever running it
-# as a script — under a WSGI server the guard below never fires.
-with app.app_context():
-    db.create_all()
+def init_db(retries=3):
+    """Create the tables, tolerating another worker creating them at the same time.
+
+    This runs at import time, not inside the __main__ guard, because gunicorn
+    imports this module rather than running it as a script — the guard below
+    never fires in production.
+
+    create_all() checks which tables exist and then creates the missing ones,
+    which is a race when several workers boot together against an empty
+    database: they all see nothing, they all issue CREATE TABLE, and the losers
+    crash. Postgres reports that as a UniqueViolation on its internal type
+    catalogue rather than a tidy "table already exists", so instead of matching
+    on the message we just re-check whether the tables turned up and carry on if
+    they did.
+    """
+    for attempt in range(retries):
+        try:
+            with app.app_context():
+                db.create_all()
+            return
+        except (IntegrityError, OperationalError, ProgrammingError):
+            with app.app_context():
+                if inspect(db.engine).has_table('user'):
+                    return  # another worker won the race; nothing left to do
+            if attempt == retries - 1:
+                raise
+            time.sleep(0.5 * (attempt + 1))
+
+
+init_db()
 
 
 if __name__ == '__main__':
