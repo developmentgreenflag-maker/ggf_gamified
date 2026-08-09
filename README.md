@@ -74,12 +74,49 @@ REQUIRE_LOGIN_TO_PLAY = True   # set to False to let anyone play; matches still 
 With it `False`, the game stays open, matches still save (as guest games with a
 shareable `/results/<id>` link), and login just unlocks a personal History.
 
-## Deploy free
+## Configuration
 
-- **Render**: push to GitHub → New Web Service → build `pip install -r requirements.txt`,
-  start `gunicorn app:app`. (Add `gunicorn` to your install list.)
-- **Replit**: create a Python repl, upload these files, press Run.
+Both of these are read from the environment. Locally you can ignore them —
+the defaults are a random `SECRET_KEY` and a local SQLite file.
 
-One caveat for any free host: SQLite lives in a single file, and some free tiers
-wipe the disk on redeploy. Fine for a demo; use their managed Postgres if you
-need matches to persist permanently.
+| Variable | Local default | Production |
+| --- | --- | --- |
+| `SECRET_KEY` | random per restart | **must be set** — it signs the session cookie, so a known value lets anyone forge a login |
+| `DATABASE_URL` | `sqlite:///database.db` | your Postgres URL |
+
+A `DATABASE_URL` starting with `postgres://` is rewritten to `postgresql://`,
+because managed providers still hand out the legacy scheme and SQLAlchemy 2.x
+rejects it.
+
+## Deploy free, with a database that does not reset
+
+**Do not use Render's own free Postgres** — it is deleted after 30 days. Neon's
+free tier persists indefinitely, so the database outlives the web service.
+
+### 1. Neon — the database
+
+1. Sign up at [neon.tech](https://neon.tech) (GitHub login works, no card).
+2. Create a project; any region near you is fine.
+3. Copy the **connection string** from the dashboard. It looks like
+   `postgresql://user:pass@ep-xxx.aws.neon.tech/neondb?sslmode=require`.
+   Keep `?sslmode=require` — Neon needs it.
+
+### 2. GitHub — the code
+
+```bash
+git remote add origin https://github.com/<you>/greenflag-app.git
+git push -u origin main
+```
+
+### 3. Render — the web service
+
+1. Sign up at [render.com](https://render.com) and connect your GitHub.
+2. **New → Web Service**, pick the repo. `render.yaml` fills in the build and
+   start commands automatically.
+3. Under **Environment**, add `DATABASE_URL` = the Neon string from step 1.
+   `SECRET_KEY` is generated for you by `render.yaml`.
+4. Deploy. The tables are created on first boot.
+
+The free web service sleeps after ~15 minutes idle, so the first visit after a
+quiet spell takes 30–60 seconds to wake. Nothing is lost when it sleeps: all
+data lives in Neon, not on Render's disk.
