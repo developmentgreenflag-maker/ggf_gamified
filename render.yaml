@@ -4,9 +4,10 @@ services:
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    # Invoked as `python -m gunicorn`, not bare `gunicorn`: the console script
-    # is not always on PATH in the runtime shell even though the package
-    # installed fine, which fails the deploy with "gunicorn: command not found".
+    # `runtime: python` above is the important line. A service created by hand
+    # with the wrong language builds fine but has no python on PATH at run time,
+    # which fails with "command not found" and exit status 127.
+    #
     # --preload imports the app once in the master before forking, so the
     # workers don't race to create tables on a first deploy against an empty DB.
     startCommand: python -m gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60 --preload
@@ -15,5 +16,5 @@ services:
         generateValue: true      # Render generates a strong random value once
       - key: DATABASE_URL
         sync: false              # paste your Neon Postgres URL in the dashboard
-      - key: PYTHON_VERSION
-        value: "3.13.4"
+      # Python version comes from .python-version, so it applies however the
+      # service was created — not just via this Blueprint.
