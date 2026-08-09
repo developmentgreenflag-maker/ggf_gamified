@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>History · GreenFlag QuickMatch</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body{ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      background:linear-gradient(135deg,#6D4DF6 0%,#06B050 160%); min-height:100vh;
+      padding:32px 18px; color:#1a1a2e; }
+    .wrap{ max-width:560px; margin:0 auto; }
+    .head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+    .head h1{ color:#fff; font-size:24px; }
+    .head a{ color:#fff; text-decoration:none; font-weight:700; background:rgba(255,255,255,.18);
+      padding:9px 16px; border-radius:99px; font-size:14px; }
+    .item{ background:#fff; border-radius:14px; padding:16px 18px; margin-bottom:12px;
+      display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit;
+      box-shadow:0 8px 22px rgba(0,0,0,.12); transition:transform .12s; }
+    .item:hover{ transform:translateY(-2px); }
+    .score{ font-size:30px; font-weight:800; min-width:70px; text-align:center;
+      background:linear-gradient(135deg,#6D4DF6,#06B050); -webkit-background-clip:text;
+      background-clip:text; -webkit-text-fill-color:transparent; }
+    .meta{ flex:1; }
+    .meta .who{ font-weight:700; font-size:16px; }
+    .meta .lab{ color:#7a7a8c; font-size:13px; margin-top:2px; }
+    .empty{ background:#fff; border-radius:14px; padding:36px; text-align:center; color:#7a7a8c; }
+    .empty a{ color:#6D4DF6; font-weight:700; text-decoration:none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>Your matches</h1>
+      <a href="{{ url_for('game') }}">＋ New match</a>
+    </div>
+
+    {% if games %}
+      {% for g in games %}
+        <a class="item" href="{{ url_for('results', game_id=g.id) }}">
+          <div class="score">{{ g.score }}%</div>
+          <div class="meta">
+            <div class="who">{{ g.p1 }} × {{ g.p2 }}</div>
+            <div class="lab">{{ g.label }} · {{ g.mode_name }} · {{ g.aligned }}/{{ g.total }} aligned · {{ g.played_at.strftime('%b %d') }}</div>
+          </div>
+        </a>
+      {% endfor %}
+    {% else %}
+      <div class="empty">No matches yet. <a href="{{ url_for('game') }}">Play your first one →</a></div>
+    {% endif %}
+
+    <p style="text-align:center;margin-top:18px;"><a href="{{ url_for('logout') }}" style="color:#fff;opacity:.85;font-size:14px;">Log out</a></p>
+  </div>
+</body>
+</html>
